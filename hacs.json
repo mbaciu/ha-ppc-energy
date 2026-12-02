@@ -1,5 +1,5 @@
 {
-  "name": "myPPC (McG)",
+  "name": "PPC Energy (myPPC)",
   "render_readme": true,
-  "country": "RO"
+  "homeassistant": "2025.1.0"
 }

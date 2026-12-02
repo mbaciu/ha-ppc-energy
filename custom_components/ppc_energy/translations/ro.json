@@ -1,0 +1,96 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "PPC Energy (myPPC)",
+        "description": "Cu extensia HA Session Bridge lasă câmpul Cookie gol: după ce te autentifici în myPPC, extensia trimite singură sesiunea. Fără extensie: Autentificarea myPPC e protejată de Google reCAPTCHA, deci Home Assistant nu se autentifică singur. Autentifică-te la {portal} în Chrome, apasă F12 → Network, reîncarcă pagina, dă clic pe o cerere numită 'soap' și la Request Headers copiază toată valoarea 'Cookie' (integral, inclusiv XSRF-TOKEN). IMPORTANT: închide fila myPPC imediat după ce ai copiat (fără Deconectare) — lăsată deschisă, pagina te deconectează singură după 10 minute de inactivitate și ar închide și sesiunea Home Assistant; Home Assistant ține sesiunea activă și îți cere din nou dacă PPC o închide.",
+        "data": {
+          "cookies": "Cookie-uri myPPC (antetul Cookie)",
+          "payment_code": "Cod de plată (doar dacă ai mai multe locuri de consum)"
+        }
+      },
+      "reconfigure": {
+        "title": "Sesiune myPPC nouă",
+        "description": "Autentificarea myPPC e protejată de Google reCAPTCHA, deci Home Assistant nu se autentifică singur. Autentifică-te la {portal} în Chrome, apasă F12 → Network, reîncarcă pagina, dă clic pe o cerere numită 'soap' și la Request Headers copiază toată valoarea 'Cookie' (integral, inclusiv XSRF-TOKEN). IMPORTANT: închide fila myPPC imediat după ce ai copiat (fără Deconectare) — lăsată deschisă, pagina te deconectează singură după 10 minute de inactivitate și ar închide și sesiunea Home Assistant; Home Assistant ține sesiunea activă și îți cere din nou dacă PPC o închide.",
+        "data": {
+          "cookies": "Cookie-uri myPPC (antetul Cookie)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sesiunea myPPC s-a încheiat",
+        "description": "Autentificarea myPPC e protejată de Google reCAPTCHA, deci Home Assistant nu se autentifică singur. Autentifică-te la {portal} în Chrome, apasă F12 → Network, reîncarcă pagina, dă clic pe o cerere numită 'soap' și la Request Headers copiază toată valoarea 'Cookie' (integral, inclusiv XSRF-TOKEN). IMPORTANT: închide fila myPPC imediat după ce ai copiat (fără Deconectare) — lăsată deschisă, pagina te deconectează singură după 10 minute de inactivitate și ar închide și sesiunea Home Assistant; Home Assistant ține sesiunea activă și îți cere din nou dacă PPC o închide.",
+        "data": {
+          "cookies": "Cookie-uri myPPC (antetul Cookie)"
+        }
+      }
+    },
+    "error": {
+      "cookies_format": "Nu pare un antet Cookie (nume=valoare; nume=valoare).",
+      "session_invalid": "myPPC refuză aceste cookie-uri (expirate sau incomplete). Autentifică-te din nou și copiază tot antetul Cookie.",
+      "payment_code": "Contul are mai multe locuri de consum: introdu codul de plată dorit.",
+      "cannot_connect": "myPPC nu răspunde."
+    },
+    "abort": {
+      "already_configured": "Codul de plată este deja adăugat.",
+      "reauth_successful": "Sesiune conectată.",
+      "reconfigure_successful": "Sesiune conectată."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "balance": {
+        "name": "Sold"
+      },
+      "amount_due": {
+        "name": "Sumă de plată"
+      },
+      "next_due_date": {
+        "name": "Următoarea scadență"
+      },
+      "latest_invoice": {
+        "name": "Ultima factură"
+      },
+      "last_payment": {
+        "name": "Ultima plată"
+      },
+      "paid_this_year": {
+        "name": "Plătit anul acesta"
+      },
+      "location": {
+        "name": "Cod de plată"
+      },
+      "meter_index": {
+        "name": "Index contor"
+      },
+      "last_consumption": {
+        "name": "Ultimul consum"
+      },
+      "consumption_this_year": {
+        "name": "Energie anul acesta"
+      }
+    },
+    "binary_sensor": {
+      "payment_due": {
+        "name": "De plată"
+      },
+      "overdue": {
+        "name": "Plată restantă"
+      },
+      "portal_session": {
+        "name": "Sesiune myPPC"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "PPC Energy",
+        "description": "Adresa pentru extensia HA Session Bridge (păstreaz-o privată): {bridge_url}",
+        "data": {
+          "link_base_url": "Adresă de bază",
+          "browser_panel": "Pagina browserului HA (implicit /app/db21ed7f_chromium)"
+        }
+      }
+    }
+  }
+}

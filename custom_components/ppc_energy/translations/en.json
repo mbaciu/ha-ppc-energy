@@ -1,0 +1,96 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "PPC Energy (myPPC)",
+        "description": "With the HA Session Bridge browser extension leave the Cookie field empty: after you log in to myPPC the extension sends the session by itself. Without the extension: myPPC's login is protected by Google reCAPTCHA, so Home Assistant does not log in by itself. Log in at {portal} in Chrome, press F12 → Network, reload the page, click a request named 'soap', and under Request Headers copy the whole value of 'Cookie' (all of it, including XSRF-TOKEN). IMPORTANT: close the myPPC tab right after copying (don't press Logout) — left open, the page logs itself out after 10 minutes of inactivity, which would end Home Assistant's session too; Home Assistant keeps the session alive and asks again if PPC ends it.",
+        "data": {
+          "cookies": "myPPC cookies (Cookie header)",
+          "payment_code": "Payment code (only if the account has several places)"
+        }
+      },
+      "reconfigure": {
+        "title": "New myPPC session",
+        "description": "myPPC's login is protected by Google reCAPTCHA, so Home Assistant does not log in by itself. Log in at {portal} in Chrome, press F12 → Network, reload the page, click a request named 'soap', and under Request Headers copy the whole value of 'Cookie' (all of it, including XSRF-TOKEN). IMPORTANT: close the myPPC tab right after copying (don't press Logout) — left open, the page logs itself out after 10 minutes of inactivity, which would end Home Assistant's session too; Home Assistant keeps the session alive and asks again if PPC ends it.",
+        "data": {
+          "cookies": "myPPC cookies (Cookie header)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "myPPC session ended",
+        "description": "myPPC's login is protected by Google reCAPTCHA, so Home Assistant does not log in by itself. Log in at {portal} in Chrome, press F12 → Network, reload the page, click a request named 'soap', and under Request Headers copy the whole value of 'Cookie' (all of it, including XSRF-TOKEN). IMPORTANT: close the myPPC tab right after copying (don't press Logout) — left open, the page logs itself out after 10 minutes of inactivity, which would end Home Assistant's session too; Home Assistant keeps the session alive and asks again if PPC ends it.",
+        "data": {
+          "cookies": "myPPC cookies (Cookie header)"
+        }
+      }
+    },
+    "error": {
+      "cookies_format": "That doesn't look like a Cookie header (name=value; name=value).",
+      "session_invalid": "myPPC refused these cookies (expired or incomplete). Log in again and copy the whole Cookie header.",
+      "payment_code": "The account has several consumption places: enter the payment code of the one you want.",
+      "cannot_connect": "Could not reach myPPC."
+    },
+    "abort": {
+      "already_configured": "This payment code is already added.",
+      "reauth_successful": "Session connected.",
+      "reconfigure_successful": "Session connected."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "balance": {
+        "name": "Balance"
+      },
+      "amount_due": {
+        "name": "Amount to pay"
+      },
+      "next_due_date": {
+        "name": "Next due date"
+      },
+      "latest_invoice": {
+        "name": "Latest invoice"
+      },
+      "last_payment": {
+        "name": "Last payment"
+      },
+      "paid_this_year": {
+        "name": "Paid this year"
+      },
+      "location": {
+        "name": "Payment code"
+      },
+      "meter_index": {
+        "name": "Meter index"
+      },
+      "last_consumption": {
+        "name": "Last consumption"
+      },
+      "consumption_this_year": {
+        "name": "Energy this year"
+      }
+    },
+    "binary_sensor": {
+      "payment_due": {
+        "name": "Payment due"
+      },
+      "overdue": {
+        "name": "Payment overdue"
+      },
+      "portal_session": {
+        "name": "myPPC session"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "PPC Energy",
+        "description": "Address for the HA Session Bridge browser extension (keep it private): {bridge_url}",
+        "data": {
+          "link_base_url": "Base URL",
+          "browser_panel": "Home Assistant browser page (default /app/db21ed7f_chromium)"
+        }
+      }
+    }
+  }
+}

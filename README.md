@@ -1,127 +1,78 @@
-# myPPC (McG) 0.2.6 — integrare Home Assistant
+# PPC Energy (myPPC) for Home Assistant
 
-Integrare nativă în `custom_components`, fără aplicație/add-on separat, fără
-server, VNC, token API local sau port nou. Utilizatorul și parola sunt păstrate
-în configurația locală Home Assistant și folosite la verificarea zilnică.
+Balance, amount to pay, due date, invoices and payments from **myPPC** (PPC Energie România),
+with a link straight to the payment page. Read-only: it never pays.
 
-## Funcționare
+## Signing in: you log in, Home Assistant does the rest
 
-Zilnic la **08:00, în fusul orar configurat în Home Assistant**, integrarea
-pornește temporar un browser headless pentru
-autentificarea normală în myPPC. Acesta lasă portalul să execute verificarea
-reCAPTCHA invizibilă obișnuită; nu ocolește verificarea și nu rezolvă provocări.
-După login, citește prin aceeași interfață web de date folosită de portal:
+myPPC's login is protected by Google reCAPTCHA, so this integration **never logs in by itself
+and never tries to get past the check**. Instead it reuses a session that **you** open:
 
-- Facturi: număr, dată, valoare curentă a facturii, rest individual de plată,
-  scadență și stare achitat/neachitat.
-- Plăți: numai dată, valoare, tip **OP** sau **APP**. Nu extrage seria sau
-  numărul chitanței. O cheie locală internă previne duplicatele și păstrează
-  numărul de plăți identice din aceeași zi.
-- Sold net semnat din „Sold la zi”: −100 lei înseamnă avans disponibil 100 lei,
-  de plată 0 lei. Soldul nu este reconstruit din istoricul incomplet.
+**Recommended — the Home Assistant browser (works from your phone, nothing to install on it)**
 
-Prima citire importă numai înregistrările oferite de paginile normale ale
-portalului, fără căutări pentru date mai vechi sau paginare suplimentară.
-Ulterior, păstrează istoricul local, adaugă noutățile și actualizează facturile
-existente. Pentru plăți identice fără ID, păstrează multiplicitatea maximă
-observată; nu poate distinge corecții ale unor tranzacții perfect identice.
+1. Add the add-on repository **https://github.com/alexbelgium/hassio-addons** to Settings →
+   Add-ons → Add-on store → ⋮ → Repositories, and install the **chromium** add-on. It runs a
+   normal desktop Chromium inside Home Assistant, opened from the sidebar (Ingress).
+   Turn its published ports (3000/3001) off in the add-on's Network settings: through
+   Ingress it is protected by your Home Assistant login, on those ports it is not.
+2. Copy the **HA Session Bridge** extension (`ha-session-bridge-extension` in this project) to
+   `/share/ha-session-bridge`, put your bridge addresses in its `config.js` (`PRESET`, see that
+   README; use `http://172.30.32.1:8123/api/webhook/<id>` — the add-on cannot resolve
+   `homeassistant`), add `http://172.30.32.1:8123/*` to its `host_permissions`, and set the
+   add-on option `env_vars`: `CHROME_CLI = --load-extension=/share/ha-session-bridge
+   --disable-features=DisableLoadExtensionCommandLineSwitch`. Restart the add-on.
+3. When a read is due, the integration fires `ppc_energy_session_expired`; the extension sees
+   that the integration needs a session and opens the portal's login page in that browser by
+   itself. You open **chromium** from the sidebar (or the notification), log in, done: the
+   extension hands the session over and closes the tab. On a phone use the fill page below.
 
-Browserul este închis după login, iar sesiunea temporară este ștearsă după
-copierea cookie-urilor numai în memoria procesului. Nu ține sesiunea activă
-artificial și nu face trafic PPC între verificările programate. Coordinatorul
-Home Assistant programează o citire pe zi. La repornire sau reîncărcare,
-integrarea afișează imediat istoricul salvat. Dacă cea mai recentă citire de
-la 08:00 a fost ratată, încearcă în fundal să o recupereze. O încercare deja
-înregistrată este urmată de citirea de la următoarea oră 08:00. Prima
-instalare fără istoric face o citire imediată. Datele vechi sunt păstrate, iar ultima citire reușită
-rămâne vizibilă. O respingere explicită a parolei cere reautentificare. Un timeout de
-autentificare poate fi urmat de două încercări, după 5 și 10 secunde. O eroare
-sau o verificare CAPTCHA afișată de portal oprește încercările.
+**From a phone** (the Home Assistant browser is a picture streamed by Selkies, so the phone's
+keyboard, password manager and clipboard don't reach it):
 
-Un timeout după trimiterea formularului nu înseamnă că sesiunea a expirat.
-Versiunile anterioare clasificau și acest caz drept eroare de autentificare.
-Reautentificarea verifică acum utilizatorul și parola printr-un login real în
-portal înainte de salvare. Dacă parola este greșită, browserul lipsește sau
-portalul nu confirmă conectarea, datele existente nu sunt modificate.
-Reautentificarea păstrează codul de plată, istoricul și aceeași integrare;
-nu citește facturile și plățile în timpul validării parolei.
+- **Fill page (recommended).** The login notification's **Completează login** button (and the
+  event's `fill_url`) opens a small Home Assistant page with two native fields, so your phone's
+  password manager autofill or a normal paste works there. **Send** hands the two values to the
+  extension (kept only in Home Assistant's memory, 2 minutes, handed out once, never written to
+  disk); the extension fills the portal's login form in the Home Assistant browser and opens it if
+  needed. It never submits: you open the browser and tap the portal's login button yourself.
+  The page is reachable only through that signed link (valid 2 h) (an absolute link: the Android app opens it in the phone's
+  browser, where the password manager works; a relative /api link does not load in the app).
+  Its "Open the Home Assistant browser" link defaults to `/app/db21ed7f_chromium` (the
+  alexbelgium add-on's usual sidebar path); change it under Configure → *Home Assistant browser page*.
+- **Paste button.** On the portal login pages the extension shows **📋 Paste**: tap a field, tap
+  Paste, and the Home Assistant browser's clipboard is inserted. Note that only text copied *inside*
+  Home Assistant (or put in Selkies' side panel → Clipboard) is there - other phone apps don't share
+  their clipboard with it, which is why the fill page exists.
+- The Home Assistant browser does not save the password (it is filled, not typed, and it is a
+  separate Chromium without your Google passwords); your phone's password manager does that job.
 
-## Instalare
+**Reconnect now:** action `ppc_energy.request_login` asks for a fresh session immediately (sends the
+notification with the fill link and makes the extension open the login page).
 
-### Prin HACS / Marketplace
+**Alternatives:** the same extension in your desktop Chrome/Edge/Firefox (Options page instead
+of `config.js`), or paste the whole `Cookie` request header into Configure → Reconfigure.
 
-1. Adaugă `https://github.com/McG04/myppc-mcg-home-assistant` ca
-   repository personalizat de tip **Integration**.
-2. Instalează **myPPC (McG)** și repornește Home Assistant.
-3. Deschide **Setări → Dispozitive și servicii → Adaugă integrare**.
+**When does it ask?** Never just because a session ended. Data is cached; while a session works
+it is kept alive and read every 3 h; once it ends Home Assistant goes quiet and only asks when a
+read is actually useful: the day after the next invoice usually arrives (median of your past
+issue days) or the day after the due date of an unpaid invoice.
 
-### Manual
+myPPC logs an idle page out after 10 minutes; the extension closes the tab right after the hand-over.
 
-1. Copiază folderul `custom_components/myppc_local` în
-   `/config/custom_components/myppc_local` pe Home Assistant.
-2. Repornește Home Assistant.
-3. Setări → Dispozitive și servicii → Adaugă integrare → **myPPC (McG)**.
-4. Introdu e-mailul/telefonul și parola myPPC. Codul de plată este opțional
-   dacă în cont există un singur loc de consum; în celelalte cazuri specifică-l.
-5. Asigură în prealabil browserul și driverul conform secțiunii următoare.
-   După prima citire apar senzorii:
-   Sold net, De plată, Avans disponibil, Ultima factură, Ultima plată,
-   Istoric facturi, Istoric plăți și Ultima citire. Cei doi senzori de istoric
-   expun în atribute toate datele importate din portal.
+## Entities
 
-## Chromium și ChromeDriver
+Balance (positive = to pay, negative = credit), Amount to pay, Next due date, Latest invoice,
+Last payment, Paid this year, Payment code (diagnostic); binary sensors Payment due, Payment
+overdue, myPPC session. Events: `ppc_energy_new_invoice`, `ppc_energy_new_payment`.
+The portal only shows recent entries, so older invoices/payments are kept locally.
 
-Integrarea caută întâi o pereche Chromium și ChromeDriver în `PATH`, apoi
-în `.storage/myppc_local/runtime/alpine-browser`. Pe Alpine, dacă directorul
-runtime lipsește, prima citire descarcă perechea prin `apk` folosind cheile
-și depozitele configurate în containerul Core. Instalează în directorul
-integrării, fără a modifica baza de pachete a containerului Core.
+## Credits
 
-Pe alte distribuții, instalează browserul și driverul din aceeași distribuție
-în mediul în care rulează Home Assistant Core.
+Based on [McG04/myppc-mcg-home-assistant](https://github.com/McG04/myppc-mcg-home-assistant)
+(MIT, © 2026 Călin Mihai): the myPPC backend calls and accounting rules come from it. This fork
+replaces the headless-Chromium login with the browser-session approach above and drops the
+Selenium dependency.
 
-Istoricul și configurarea existente sunt păstrate. Profilurile temporare ale
-browserului sunt eliminate după fiecare login, inclusiv după reautentificare.
-Chromium rulează headless, fără sandbox propriu, în mediul Home Assistant.
-
-Datele de conectare și istoricul local intră în backup-urile HA care includ
-configurația. Pachetul nu conține parole, cookie-uri sau date din contul tău.
-
-## Stadiu și validare
-
-Interfața reală a portalului a fost verificată prin browser. Metodele și câmpurile
-de date sunt bazate pe codul public al frontend-ului PPC, nu pe endpoint-uri
-ghicite. Autentificarea HTTP fără reCAPTCHA este refuzată de PPC; de aceea este
-necesar browserul intern pentru login.
-
-Au fost verificate local parsarea sumelor, soldul negativ, restul individual,
-metodele OP/APP, duplicatele, persistența istoricului și reîncărcarea manuală.
-Testele de regresie acoperă lipsa browserului, validarea reautentificării,
-păstrarea datelor și eliminarea profilului temporar. Aceste teste folosesc
-dubluri de test pentru portal și nu confirmă un login live. Cazul PPC
-`Rows: null` pentru lista fără facturi restante este tratat ca listă goală,
-fără a înlocui soldul net cu zero. Dacă PPC cere o provocare suplimentară,
-citirea se oprește și nu se afișează un sold fals.
-
-## Versiunea 0.2.3
-
-Corectează traducerea engleză de rezervă (`translations/en.json`). Traducerea română este păstrată.
-
-
-## Versiunea 0.2.4
-
-Elimină instalatorul de pachete de sistem. Folosește numai Chromium și
-chromedriver furnizate în prealabil de administrator și validează parola
-în portal înainte de salvarea datelor de reautentificare.
-
-
-## Versiunea 0.2.5
-
-Recunoaște o pereche locală Chromium și ChromeDriver deja instalată și
-recuperează citirea zilnică ratată la repornire sau reîncărcare.
-
-## Versiunea 0.2.11
-
-Readuce instalarea la prima sincronizare a perechii Chromium și ChromeDriver
-din depozitele Alpine configurate în Home Assistant Core. Testarea autentificării
-myPPC pe Home Assistant OS este în curs.
+## Dashboard
+Ready-made cards (an agenda of due dates and one utility card per provider) are in
+[mbaciu/ha-bills-cards](https://github.com/mbaciu/ha-bills-cards).

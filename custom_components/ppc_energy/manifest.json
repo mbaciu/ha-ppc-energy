@@ -1,0 +1,18 @@
+{
+  "domain": "ppc_energy",
+  "name": "PPC Energy (myPPC)",
+  "codeowners": [
+    "@mbaciu"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "http",
+    "webhook"
+  ],
+  "documentation": "https://github.com/mbaciu/ha-ppc-energy",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/mbaciu/ha-ppc-energy/issues",
+  "requirements": [],
+  "version": "0.2.0"
+}

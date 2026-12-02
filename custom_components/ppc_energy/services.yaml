@@ -1,0 +1,3 @@
+request_login:
+  name: Request login
+  description: Ask the HA Session Bridge to open the portal login and hand over a fresh session.
