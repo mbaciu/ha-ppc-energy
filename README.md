@@ -15,12 +15,9 @@ and never tries to get past the check**. Instead it reuses a session that **you*
    normal desktop Chromium inside Home Assistant, opened from the sidebar (Ingress).
    Turn its published ports (3000/3001) off in the add-on's Network settings: through
    Ingress it is protected by your Home Assistant login, on those ports it is not.
-2. Copy the **HA Session Bridge** extension (`ha-session-bridge-extension` in this project) to
-   `/share/ha-session-bridge`, put your bridge addresses in its `config.js` (`PRESET`, see that
-   README; use `http://172.30.32.1:8123/api/webhook/<id>` — the add-on cannot resolve
-   `homeassistant`), add `http://172.30.32.1:8123/*` to its `host_permissions`, and set the
-   add-on option `env_vars`: `CHROME_CLI = --load-extension=/share/ha-session-bridge
-   --disable-features=DisableLoadExtensionCommandLineSwitch`. Restart the add-on.
+2. Install [HA Session Bridge](https://github.com/mbaciu/ha-session-bridge-extension) (HACS custom
+   repository, type *Integration*) and add it under Settings → Devices & services. It installs the
+   browser extension into the chromium add-on and configures it for this integration by itself.
 3. When a read is due, the integration fires `ppc_energy_session_expired`; the extension sees
    that the integration needs a session and opens the portal's login page in that browser by
    itself. You open **chromium** from the sidebar (or the notification), log in, done: the
