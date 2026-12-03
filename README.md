@@ -3,6 +3,12 @@
 Balance, amount to pay, due date, invoices and payments from **myPPC** (PPC Energie România),
 with a link straight to the payment page. Read-only: it never pays.
 
+## Install
+**Settings → Marketplace → Add from link** → paste `https://github.com/mbaciu/ha-ppc-energy` → install → restart
+Home Assistant. (Before Home Assistant 2026.12: HACS → ⋮ → Custom repositories, type *Integration*.)
+Then add **PPC Energy** under Settings → Devices & services and follow the sign-in steps below.
+Updates appear in the Marketplace with their release notes.
+
 ## Signing in: you log in, Home Assistant does the rest
 
 myPPC's login is protected by Google reCAPTCHA, so this integration **never logs in by itself
