@@ -17,9 +17,11 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .api import Invoice, Payment, PpcClient, PpcData, PpcError, PpcSessionExpired, Reading
-from .schedule import next_read_due
+from .session_keeper import SessionKeeper
+from .schedule import next_invoice_expected, next_read_due
 from .fill import signed_fill_url
-from .const import (DOMAIN, EVENT_NEW_INVOICE, EVENT_NEW_PAYMENT, EVENT_SESSION_EXPIRED, FULL_REFRESH,
+from .const import (
+    CONF_COOKIES,DOMAIN, EVENT_NEW_INVOICE, EVENT_NEW_PAYMENT, EVENT_SESSION_EXPIRED, FULL_REFRESH,
                     KEEPALIVE_INTERVAL, PAY_URL)
 
 _LOGGER = logging.getLogger(__name__)
@@ -33,6 +35,7 @@ class PpcCoordinator(DataUpdateCoordinator[PpcData | None]):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry, client: PpcClient) -> None:
         super().__init__(hass, _LOGGER, config_entry=entry, name=DOMAIN, update_interval=KEEPALIVE_INTERVAL)
         self.client = client
+        self.keeper = SessionKeeper(hass, DOMAIN, entry, CONF_COOKIES, "myppc.ppcenergy.ro", "myPPC")
         self.session_ok = False
         self.last_full: datetime | None = None
         self.expired_at: datetime | None = None
@@ -44,6 +47,7 @@ class PpcCoordinator(DataUpdateCoordinator[PpcData | None]):
 
     async def async_load_history(self) -> PpcData | None:
         """Last saved data, shown until the first portal read (and while the session is gone)."""
+        await self.keeper.restore(self.client._session.cookie_jar, self.client.set_cookies)
         self._history = await self._store.async_load()
         h = self._history
         if h:
@@ -63,6 +67,11 @@ class PpcCoordinator(DataUpdateCoordinator[PpcData | None]):
                               kwh=r["consumption"], kind=r.get("type", ""), meter=h.get("meter") or "")
                       for r in h.get("readings", [])],
         )
+
+    @property
+    def invoice_expected(self):
+        d = self.data
+        return next_invoice_expected([i.issued for i in d.invoices if i.issued]) if d else None
 
     @property
     def read_due(self) -> date:
@@ -88,15 +97,23 @@ class PpcCoordinator(DataUpdateCoordinator[PpcData | None]):
                 data = self.data
                 data.balance = await self.client.balance()  # keep-alive + live balance
         except PpcSessionExpired as err:
-            _LOGGER.info("myPPC session ended (%s); showing saved data", err)
-            self.session_ok, self.session_dead, self.expired_at = False, True, now
-            self.update_interval = timedelta(hours=1)
-            await self._maybe_ask_for_login()
-            return self.data
+            return await self._session_ended(err, now)
         except PpcError as err:
+            if "HTTP 400" in str(err) and not await self.client.logged_in():
+                return await self._session_ended(PpcSessionExpired(f"{err} (profile refused too)"), now)
             raise UpdateFailed(str(err)) from err
+        await self.keeper.alive()
+        await self.keeper.save(self.client._session.cookie_jar)
         self.session_ok, self.session_dead, self.expired_at = True, False, None
         return data
+
+    async def _session_ended(self, err: Exception, now) -> PpcData | None:
+        await self.keeper.ended(str(err))
+        _LOGGER.info("myPPC session ended (%s); showing saved data", err)
+        self.session_ok, self.session_dead, self.expired_at = False, True, now
+        self.update_interval = timedelta(hours=1)
+        await self._maybe_ask_for_login()
+        return self.data
 
     def fill_url(self) -> str:
         """Signed ABSOLUTE link to the phone fill page. (A relative /api/... link does not work in

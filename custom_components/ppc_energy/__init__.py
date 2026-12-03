@@ -53,7 +53,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: PpcConfigEntry) -> bool:
     entry.async_on_unload(entry.add_update_listener(_reload))
     if not entry.data.get(CONF_COOKIES):
         return True  # waiting for the browser extension to deliver a session
-    session = async_create_clientsession(hass, cookie_jar=CookieJar())
+    session = async_create_clientsession(hass, auto_cleanup=False, cookie_jar=CookieJar())
+    entry.async_on_unload(session.close)  # own session: closed with the entry
     client = PpcClient(session, entry.data[CONF_COOKIES], entry.data.get(CONF_PAYMENT_CODE, ""))
     coordinator = PpcCoordinator(hass, entry, client)
     cached = await coordinator.async_load_history()

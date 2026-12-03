@@ -32,7 +32,8 @@ from .const import CLIENT_UUID, ENDPOINT, ROOT
 
 _LOGGER = logging.getLogger(__name__)
 READ_METHODS = {"ConsumptionLocationsAssociatedV2", "InvoicesListV4", "PaymentsList",
-                "OnlinePaymentsListV2", "BalanceFromPaymentCode", "IndexHistoryV2", "CompareConsumptionV2"}
+                "OnlinePaymentsListV2", "BalanceFromPaymentCode", "IndexHistoryV2", "CompareConsumptionV2",
+                "GetProfileAccountV1"}  # profile: only used to confirm a logout
 _AUTH_WORDS = re.compile(r"auth|login|session|sesiun|token|unauthor|neautent|expir", re.I)
 
 
@@ -232,6 +233,20 @@ class PpcClient:
             if c.key == "XSRF-TOKEN":
                 return c.value
         return None
+
+    async def logged_in(self) -> bool:
+        """Second opinion after a generic error: the profile only answers a logged-in user.
+        (An expired myPPC token now comes back as a bare 'HTTP 400 Error http status codes'.)"""
+        try:
+            await self.call("GetProfileAccountV1", {"country": "RO"})
+            _LOGGER.info("myPPC profile check: answered (session works)")
+            return True
+        except PpcSessionExpired as err:
+            _LOGGER.info("myPPC profile check: %s", err)
+            return False
+        except PpcError as err:
+            _LOGGER.info("myPPC profile check: %s", err)
+            return "HTTP 400" not in str(err)
 
     async def call(self, method: str, data: dict[str, Any]) -> dict[str, Any]:
         if method not in READ_METHODS:

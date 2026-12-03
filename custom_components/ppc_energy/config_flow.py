@@ -24,7 +24,7 @@ PLACEHOLDERS = {"portal": LOGIN_URL}
 async def validate_session(hass, cookies: str, code: str) -> tuple[dict[str, str], str | None]:
     if not parse_cookies(cookies):
         return {CONF_COOKIES: "cookies_format"}, None
-    session = async_create_clientsession(hass, cookie_jar=CookieJar())
+    session = async_create_clientsession(hass, auto_cleanup=False, cookie_jar=CookieJar())
     client = PpcClient(session, cookies, code)
     try:
         await client.balance()

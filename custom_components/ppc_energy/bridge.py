@@ -58,6 +58,8 @@ async def async_setup_bridge(hass: HomeAssistant, entry: ConfigEntry) -> None:
         from .config_flow import validate_session  # avoid import cycle at load time
 
         if request.method == "GET":  # status for the browser: does Home Assistant need a session?
+            # heartbeat: HA Session Bridge restarts the browser add-on when the extension goes quiet
+            hass.data[f"{DOMAIN}_last_poll"] = time.monotonic()
             coord = getattr(entry, "runtime_data", None)
             ok = bool(coord is not None and coord.session_ok and not hass.data.get(f"{DOMAIN}_login_requested"))
             out = {}

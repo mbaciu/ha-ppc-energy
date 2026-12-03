@@ -66,6 +66,7 @@ class Session(PpcEntity, BinarySensorEntity):
     @property
     def extra_state_attributes(self):
         c = self.coordinator
-        return {"login_url": LOGIN_URL, "next_read_due": c.read_due.isoformat(),
+        return {"login_url": LOGIN_URL, **c.keeper.attributes(), "next_read_due": c.read_due.isoformat(),
+                "next_invoice_expected": c.invoice_expected.isoformat() if c.invoice_expected else None,
                 "last_read": c.last_read.isoformat() if c.last_read else None, "last_full_refresh": c.last_full.isoformat() if c.last_full else None,
                 "ended_at": c.expired_at.isoformat() if c.expired_at else None}
