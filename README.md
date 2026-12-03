@@ -10,14 +10,14 @@ and never tries to get past the check**. Instead it reuses a session that **you*
 
 **Recommended — the Home Assistant browser (works from your phone, nothing to install on it)**
 
-1. Add the add-on repository **https://github.com/alexbelgium/hassio-addons** to Settings →
-   Add-ons → Add-on store → ⋮ → Repositories, and install the **chromium** add-on. It runs a
+1. Add the app repository **https://github.com/alexbelgium/hassio-addons** under Settings →
+   Apps → Install app → ⋮ → Repositories, and install the **chromium** app (an add-on before 2026.12). It runs a
    normal desktop Chromium inside Home Assistant, opened from the sidebar (Ingress).
-   Turn its published ports (3000/3001) off in the add-on's Network settings: through
+   Turn its published ports (3000/3001) off in the app's Network settings: through
    Ingress it is protected by your Home Assistant login, on those ports it is not.
-2. Install [HA Session Bridge](https://github.com/mbaciu/ha-session-bridge-extension) (HACS custom
-   repository, type *Integration*) and add it under Settings → Devices & services. It installs the
-   browser extension into the chromium add-on and configures it for this integration by itself.
+2. Install [HA Session Bridge](https://github.com/mbaciu/ha-session-bridge-extension) (Settings →
+   Marketplace → Add from link) and add it under Settings → Devices & services. It installs the
+   browser extension into the chromium app and configures it for this integration by itself.
 3. When a read is due, the integration fires `ppc_energy_session_expired`; the extension sees
    that the integration needs a session and opens the portal's login page in that browser by
    itself. You open **chromium** from the sidebar (or the notification), log in, done: the
@@ -35,7 +35,7 @@ keyboard, password manager and clipboard don't reach it):
   The page is reachable only through that signed link (valid 2 h) (an absolute link: the Android app opens it in the phone's
   browser, where the password manager works; a relative /api link does not load in the app).
   Its "Open the Home Assistant browser" link defaults to `/app/db21ed7f_chromium` (the
-  alexbelgium add-on's usual sidebar path); change it under Configure → *Home Assistant browser page*.
+  alexbelgium app's usual sidebar path); change it under Configure → *Home Assistant browser page*.
 - **Paste button.** On the portal login pages the extension shows **📋 Paste**: tap a field, tap
   Paste, and the Home Assistant browser's clipboard is inserted. Note that only text copied *inside*
   Home Assistant (or put in Selkies' side panel → Clipboard) is there - other phone apps don't share
